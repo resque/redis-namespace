@@ -43,6 +43,11 @@ class Redis
     #     if the last argument is a hash of options.
     #       ZUNIONSTORE key1 2 key2 key3 WEIGHTS 2 1 =>
     #       ZUNIONSTORE namespace:key1 2 namespace:key2 namespace:key3 WEIGHTS 2 1
+    #   :georadius
+    #     Add the namespace to the first argument and to any STORE or
+    #     STOREDIST destination, e.g.
+    #       GEORADIUS key 0 0 10 km STORE dst =>
+    #       GEORADIUS namespace:key 0 0 10 km STORE namespace:dst
     #   :alternate
     #     Add the namespace to every other argument, e.g.
     #       MSET key1 value1 key2 value2 =>
@@ -124,8 +129,8 @@ class Redis
       "geodist"          => [ :first ],
       "geohash"          => [ :first ],
       "geopos"           => [ :first ],
-      "georadius"        => [ :first ],
-      "georadiusbymember" => [ :first ],
+      "georadius"        => [ :georadius ],
+      "georadiusbymember" => [ :georadius ],
       "geosearch"        => [ :first ],
       "geosearchstore"   => [ :exclude_options ],
       "get"              => [ :first ],
@@ -675,10 +680,18 @@ class Redis
         #
         # This is a tricky + annoying special case, where we only want the `keys`
         # argument to be namespaced.
-        if args.last.is_a?(Hash)
-          args.last[:keys] = add_namespace(args.last[:keys])
+        if args[1].is_a?(Hash)
+          args[1][:keys] = add_namespace(args[1][:keys])
         else
           args[1] = add_namespace(args[1])
+        end
+        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
+      when :georadius
+        args[0] = add_namespace(args[0]) if args[0]
+        namespace_store_destinations(args, 4)
+        if args.last.is_a?(Hash)
+          namespace_store_destinations(args.last[:options], 1) if args.last[:options].is_a?(Array)
+          args[-1] = ruby2_keywords_hash(args[-1])
         end
       when :scan_style
         options = (args.last.kind_of?(Hash) ? args.pop : {})
@@ -748,6 +761,12 @@ class Redis
     end
 
     # Avoid modifying the caller's (pass-by-reference) arguments.
+    def namespace_store_destinations(list, start)
+      (start...list.length).each do |i|
+        list[i] = add_namespace(list[i]) if %w[STORE STOREDIST].include?(list[i - 1].to_s.upcase)
+      end
+    end
+
     def clone_args(arg)
       if arg.is_a?(Array)
         arg.map {|sub_arg| clone_args(sub_arg)}

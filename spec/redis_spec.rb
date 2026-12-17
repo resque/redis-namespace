@@ -1161,6 +1161,10 @@ describe "redis" do
       [:sort_ro, "k", { :by => "w_*", :get => ["o_*", "#"] }]    => [["ns:k"], { :by => "ns:w_*", :get => ["ns:o_*", "#"] }],
       [:fcall, "fn", ["a"], ["x"]]                               => [["fn", ["ns:a"], ["x"]], {}],
       [:fcall_ro, "fn", ["a"], ["x"]]                            => [["fn", ["ns:a"], ["x"]], {}],
+      [:fcall, "fn", ["a"], { :argv => ["x"] }]                  => [["fn", ["ns:a"]], { :argv => ["x"] }],
+      [:fcall, "fn", { :keys => ["a"], :argv => ["x"] }]         => [["fn"], { :keys => ["ns:a"], :argv => ["x"] }],
+      [:georadius, "k", 0, 0, 10, "km", { :options => ["STORE", "d"] }] => [["ns:k", 0, 0, 10, "km"], { :options => ["STORE", "ns:d"] }],
+      [:georadiusbymember, "k", "store", 10, "km", "STOREDIST", "d"] => [["ns:k", "store", 10, "km", "STOREDIST", "ns:d"], {}],
       [:xgroup, :create, "s", "g", "$", { :mkstream => true }]   => [[:create, "ns:s", "g", "$"], { :mkstream => true }],
       [:xinfo, :stream, "s"]                                     => [[:stream, "ns:s"], {}],
       [:xread, ["a", "b"], ["0", "0"]]                           => [[["ns:a", "ns:b"], ["0", "0"]], {}],
@@ -1175,6 +1179,8 @@ describe "redis" do
     end
 
     it "removes the namespace from stream keys in xread and xreadgroup replies" do
+      skip "redis-rb #{Redis::VERSION} has no xadd" unless @redis.respond_to?(:xadd)
+
       @namespaced.xadd("s1", { "f" => "v" }, :id => "1-0")
       @namespaced.xgroup(:create, "s1", "g", "0")
 
