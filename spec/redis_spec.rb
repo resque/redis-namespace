@@ -1163,6 +1163,7 @@ describe "redis" do
       [:fcall_ro, "fn", ["a"], ["x"]]                            => [["fn", ["ns:a"], ["x"]], {}],
       [:fcall, "fn", ["a"], { :argv => ["x"] }]                  => [["fn", ["ns:a"]], { :argv => ["x"] }],
       [:fcall, "fn", { :keys => ["a"], :argv => ["x"] }]         => [["fn"], { :keys => ["ns:a"], :argv => ["x"] }],
+      [:fcall, "fn", nil, { :keys => ["a"] }]                    => [["fn", nil], { :keys => ["ns:a"] }],
       [:georadius, "k", 0, 0, 10, "km", { :options => ["STORE", "d"] }] => [["ns:k", 0, 0, 10, "km"], { :options => ["STORE", "ns:d"] }],
       [:georadiusbymember, "k", "store", 10, "km", "STOREDIST", "d"] => [["ns:k", "store", 10, "km", "STOREDIST", "ns:d"], {}],
       [:xgroup, :create, "s", "g", "$", { :mkstream => true }]   => [[:create, "ns:s", "g", "$"], { :mkstream => true }],
@@ -1193,13 +1194,15 @@ describe "redis" do
       skip "redis-rb #{Redis::VERSION} has no xadd" unless @redis.respond_to?(:xadd)
 
       pooled = Redis::Namespace.new(:ns, redis: ConnectionPool.new(size: 1) { Redis.new db: 15 })
+      nested = Redis::Namespace.new(:ns, redis: Redis::Namespace.new(:ns, redis: @redis))
 
-      [@namespaced, pooled].each do |namespaced|
+      [@namespaced, pooled, nested].each do |namespaced|
         namespaced.xadd("s1", { "f" => "v" })
         namespaced.xadd("s1", { "f" => "v" }, maxlen: 10)
       end
 
       expect(@redis.xlen("ns:s1")).to eq(4)
+      expect(@redis.xlen("ns:ns:s1")).to eq(2)
       expect(@namespaced.xrange("s1", count: 1).length).to eq(1)
     end
 

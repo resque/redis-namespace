@@ -680,10 +680,10 @@ class Redis
         #
         # This is a tricky + annoying special case, where we only want the `keys`
         # argument to be namespaced.
-        if args[1].is_a?(Hash)
-          args[1][:keys] = add_namespace(args[1][:keys])
-        else
+        if !args[1].nil? && !args[1].is_a?(Hash)
           args[1] = add_namespace(args[1])
+        elsif args.last.is_a?(Hash)
+          args.last[:keys] = add_namespace(args.last[:keys])
         end
         args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
       when :georadius
@@ -768,8 +768,11 @@ class Redis
     end
 
     def positional_hash?(command, args)
-      method = if @redis.respond_to?(command)
-        @redis.method(command)
+      client = @redis
+      client = client.redis while client.is_a?(Redis::Namespace)
+
+      method = if client.respond_to?(command)
+        client.method(command)
       elsif Redis.method_defined?(command)
         Redis.instance_method(command)
       end
