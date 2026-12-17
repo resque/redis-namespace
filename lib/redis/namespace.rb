@@ -762,25 +762,30 @@ class Redis
 
     def flag_trailing_options(command, args)
       return unless args.last.is_a?(Hash)
-      return if positional_hash?(command, args)
+      return unless keyword_options?(command, args)
 
       args[-1] = ruby2_keywords_hash(args[-1])
     end
 
-    def positional_hash?(command, args)
+    def keyword_options?(command, args)
+      params = command_parameters(command)
+      return true unless params
+      return false if args.length <= params.count { |type, _| type == :req }
+      return true if params.any? { |type, _| type == :keyrest }
+
+      keywords = params.select { |type, _| type == :key || type == :keyreq }.map(&:last)
+      !keywords.empty? && args.last.keys.all? { |key| keywords.include?(key) }
+    end
+
+    def command_parameters(command)
       client = @redis
       client = client.redis while client.is_a?(Redis::Namespace)
 
-      method = if client.respond_to?(command)
-        client.method(command)
+      if client.respond_to?(command)
+        client.method(command).parameters
       elsif Redis.method_defined?(command)
-        Redis.instance_method(command)
+        Redis.instance_method(command).parameters
       end
-      return false unless method
-
-      params = method.parameters
-      params.none? { |type, _| type == :rest } &&
-        args.length <= params.count { |type, _| type == :req || type == :opt }
     end
 
     def namespace_store_destinations(list, start)
