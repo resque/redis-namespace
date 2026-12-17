@@ -1210,8 +1210,10 @@ describe "redis" do
       skip "redis-rb #{Redis::VERSION} has no json_arrappend" unless @redis.respond_to?(:json_arrappend)
 
       @namespaced.json_set("j", "$", [])
-      @namespaced.json_arrappend("j", "$", { "a" => 1 })
-      expect(@redis.json_get("ns:j")).to eq([{ "a" => 1 }])
+      @namespaced.json_arrappend("j", "$", { "a" => 1 }, {}, { :raw => true })
+      @namespaced.json_arrinsert("j", "$", 0, { "b" => 2 })
+      @namespaced.json_arrappend("j", "$", '"x"', raw: true)
+      expect(@redis.json_get("ns:j")).to eq([{ "b" => 2 }, { "a" => 1 }, {}, { "raw" => true }, "x"])
     end
 
     it "removes the namespace from the popped key in lmpop and blmpop replies" do
