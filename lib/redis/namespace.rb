@@ -471,7 +471,6 @@ class Redis
         args.unshift(first) if first
       when :exclude_last
         last = args.pop unless args.length == 1
-        last = ruby2_keywords_hash(last) if last.is_a?(Hash)
         args = add_namespace(args)
         args.push(last) if last
       when :exclude_options
@@ -558,9 +557,17 @@ class Redis
       def ruby2_keywords_hash(kwargs)
         Hash.ruby2_keywords_hash(kwargs)
       end
+
+      def keywords_hash?(hash)
+        Hash.ruby2_keywords_hash?(hash)
+      end
     else
       def ruby2_keywords_hash(kwargs)
         kwargs
+      end
+
+      def keywords_hash?(hash)
+        false
       end
     end
 
@@ -579,7 +586,8 @@ class Redis
       if arg.is_a?(Array)
         arg.map {|sub_arg| clone_args(sub_arg)}
       elsif arg.is_a?(Hash)
-        Hash[arg.map {|k, v| [clone_args(k), clone_args(v)]}]
+        clone = Hash[arg.map {|k, v| [clone_args(k), clone_args(v)]}]
+        keywords_hash?(arg) ? ruby2_keywords_hash(clone) : clone
       else
         arg # Some objects (e.g. symbol) can't be dup'd.
       end
