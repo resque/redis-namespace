@@ -621,17 +621,13 @@ class Redis
       case before
       when :first
         args[0] = add_namespace(args[0]) if args[0]
-        flag_trailing_options(command, args)
       when :first_two
         args[0] = add_namespace(args[0]) if args[0]
         args[1] = add_namespace(args[1]) if args[1]
-        flag_trailing_options(command, args)
       when :second
         args[1] = add_namespace(args[1]) if args[1]
-        flag_trailing_options(command, args)
       when :third
         args[2] = add_namespace(args[2]) if args[2]
-        flag_trailing_options(command, args)
       when :all
         args = add_namespace(args)
       when :exclude_first
@@ -685,7 +681,6 @@ class Redis
         elsif args.last.is_a?(Hash)
           args.last[:keys] = add_namespace(args.last[:keys])
         end
-        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
       when :georadius
         args[0] = add_namespace(args[0]) if args[0]
         namespace_store_destinations(args, 4)
@@ -757,34 +752,6 @@ class Redis
         end
       else
         redis_client.send(command, *args, &block)
-      end
-    end
-
-    def flag_trailing_options(command, args)
-      return unless args.last.is_a?(Hash)
-      return unless keyword_options?(command, args)
-
-      args[-1] = ruby2_keywords_hash(args[-1])
-    end
-
-    def keyword_options?(command, args)
-      params = command_parameters(command)
-      return true unless params
-      return false if args.length <= params.count { |type, _| type == :req }
-      return true if params.any? { |type, _| type == :keyrest }
-
-      keywords = params.select { |type, _| type == :key || type == :keyreq }.map(&:last)
-      !keywords.empty? && args.last.keys.all? { |key| keywords.include?(key) }
-    end
-
-    def command_parameters(command)
-      client = @redis
-      client = client.redis while client.is_a?(Redis::Namespace)
-
-      if client.respond_to?(command)
-        client.method(command).parameters
-      elsif Redis.method_defined?(command)
-        Redis.instance_method(command).parameters
       end
     end
 
