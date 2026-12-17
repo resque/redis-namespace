@@ -680,7 +680,7 @@ class Redis
         #
         # This is a tricky + annoying special case, where we only want the `keys`
         # argument to be namespaced.
-        if !args[1].nil? && !args[1].is_a?(Hash)
+        if args[1] && !args[1].is_a?(Hash)
           args[1] = add_namespace(args[1])
         elsif args.last.is_a?(Hash)
           args.last[:keys] = add_namespace(args.last[:keys])
