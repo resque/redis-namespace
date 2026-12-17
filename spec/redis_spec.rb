@@ -532,15 +532,15 @@ describe "redis" do
     entered_cond = mon.new_cond
 
     thread = Thread.new do
-      mon.synchronize do
-        entered_cond.wait_until { entered }
-        @namespaced.multi { }
-      end
+      mon.synchronize { entered_cond.wait_until { entered } }
+      @namespaced.multi { }
     end
 
     @namespaced.multi do |transaction|
-      entered = true
-      mon.synchronize { entered_cond.signal }
+      mon.synchronize do
+        entered = true
+        entered_cond.signal
+      end
       thread.join(0.1)
       transaction.get("foo")
     end
