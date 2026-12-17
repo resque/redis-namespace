@@ -768,9 +768,14 @@ class Redis
     end
 
     def positional_hash?(command, args)
-      return false unless @redis.respond_to?(command)
+      method = if @redis.respond_to?(command)
+        @redis.method(command)
+      elsif Redis.method_defined?(command)
+        Redis.instance_method(command)
+      end
+      return false unless method
 
-      params = @redis.method(command).parameters
+      params = method.parameters
       params.none? { |type, _| type == :rest } &&
         args.length <= params.count { |type, _| type == :req || type == :opt }
     end
