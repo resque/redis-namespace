@@ -1192,8 +1192,15 @@ describe "redis" do
     it "keeps a positional data hash positional" do
       skip "redis-rb #{Redis::VERSION} has no xadd" unless @redis.respond_to?(:xadd)
 
-      @namespaced.xadd("s1", { "f" => "v" })
-      expect(@redis.xlen("ns:s1")).to eq(1)
+      pooled = Redis::Namespace.new(:ns, redis: ConnectionPool.new(size: 1) { Redis.new db: 15 })
+
+      [@namespaced, pooled].each do |namespaced|
+        namespaced.xadd("s1", { "f" => "v" })
+        namespaced.xadd("s1", { "f" => "v" }, maxlen: 10)
+      end
+
+      expect(@redis.xlen("ns:s1")).to eq(4)
+      expect(@namespaced.xrange("s1", count: 1).length).to eq(1)
     end
 
     it "removes the namespace from the popped key in lmpop and blmpop replies" do
