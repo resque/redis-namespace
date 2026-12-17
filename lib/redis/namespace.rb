@@ -621,17 +621,17 @@ class Redis
       case before
       when :first
         args[0] = add_namespace(args[0]) if args[0]
-        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
+        flag_trailing_options(command, args)
       when :first_two
         args[0] = add_namespace(args[0]) if args[0]
         args[1] = add_namespace(args[1]) if args[1]
-        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
+        flag_trailing_options(command, args)
       when :second
         args[1] = add_namespace(args[1]) if args[1]
-        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
+        flag_trailing_options(command, args)
       when :third
         args[2] = add_namespace(args[2]) if args[2]
-        args[-1] = ruby2_keywords_hash(args[-1]) if args[-1].is_a?(Hash)
+        flag_trailing_options(command, args)
       when :all
         args = add_namespace(args)
       when :exclude_first
@@ -760,13 +760,28 @@ class Redis
       end
     end
 
-    # Avoid modifying the caller's (pass-by-reference) arguments.
+    def flag_trailing_options(command, args)
+      return unless args.last.is_a?(Hash)
+      return if positional_hash?(command, args)
+
+      args[-1] = ruby2_keywords_hash(args[-1])
+    end
+
+    def positional_hash?(command, args)
+      return false unless @redis.respond_to?(command)
+
+      params = @redis.method(command).parameters
+      params.none? { |type, _| type == :rest } &&
+        args.length <= params.count { |type, _| type == :req || type == :opt }
+    end
+
     def namespace_store_destinations(list, start)
       (start...list.length).each do |i|
         list[i] = add_namespace(list[i]) if %w[STORE STOREDIST].include?(list[i - 1].to_s.upcase)
       end
     end
 
+    # Avoid modifying the caller's (pass-by-reference) arguments.
     def clone_args(arg)
       if arg.is_a?(Array)
         arg.map {|sub_arg| clone_args(sub_arg)}

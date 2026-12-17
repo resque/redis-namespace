@@ -1189,6 +1189,13 @@ describe "redis" do
       expect(@redis.keys("*s1")).to eq(["ns:s1"])
     end
 
+    it "keeps a positional data hash positional" do
+      skip "redis-rb #{Redis::VERSION} has no xadd" unless @redis.respond_to?(:xadd)
+
+      @namespaced.xadd("s1", { "f" => "v" })
+      expect(@redis.xlen("ns:s1")).to eq(1)
+    end
+
     it "removes the namespace from the popped key in lmpop and blmpop replies" do
       skip "redis-rb #{Redis::VERSION} has no lmpop" unless @redis.respond_to?(:lmpop)
 
