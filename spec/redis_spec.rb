@@ -1208,6 +1208,7 @@ describe "redis" do
 
     it "keeps a positional JSON object out of kwargs" do
       skip "redis-rb #{Redis::VERSION} has no json_arrappend" unless @redis.respond_to?(:json_arrappend)
+      skip "server has no RedisJSON" unless @redis.call("COMMAND", "INFO", "JSON.SET").first
 
       @namespaced.json_set("j", "$", [])
       @namespaced.json_arrappend("j", "$", { "a" => 1 }, {}, { :raw => true })
