@@ -1206,6 +1206,14 @@ describe "redis" do
       expect(@namespaced.xrange("s1", count: 1).length).to eq(1)
     end
 
+    it "keeps a positional JSON object out of kwargs" do
+      skip "redis-rb #{Redis::VERSION} has no json_arrappend" unless @redis.respond_to?(:json_arrappend)
+
+      @namespaced.json_set("j", "$", [])
+      @namespaced.json_arrappend("j", "$", { "a" => 1 })
+      expect(@redis.json_get("ns:j")).to eq([{ "a" => 1 }])
+    end
+
     it "removes the namespace from the popped key in lmpop and blmpop replies" do
       skip "redis-rb #{Redis::VERSION} has no lmpop" unless @redis.respond_to?(:lmpop)
 
