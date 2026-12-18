@@ -638,9 +638,8 @@ class Redis
       args.map! {|arg| clone_args(arg)}
 
       if (raw = raw_numkeys(command, args))
-        args, position, before = raw
-        count = args[position].to_i
-        args[position + 1, count] = add_namespace(args[position + 1, count])
+        position, before = raw
+        namespace_counted_keys(args, position + 1, args[position].to_i)
       end
 
       # Add the namespace to any parameters that are keys.
@@ -708,9 +707,9 @@ class Redis
           args.last[:keys] = add_namespace(args.last[:keys])
         end
       when :georadius
-        args = args.flatten(1)
         args[0] = add_namespace(args[0]) if args[0]
         namespace_store_destinations(args, 4)
+        args.drop(4).each { |arg| namespace_store_destinations(arg, 1) if arg.is_a?(Array) }
         if args.last.is_a?(Hash)
           namespace_store_destinations(args.last[:options], 1) if args.last[:options].is_a?(Array)
           args[-1] = ruby2_keywords_hash(args[-1])
@@ -785,10 +784,21 @@ class Redis
     def raw_numkeys(command, args)
       command = command.to_s.downcase
       position, before = RAW_NUMKEYS_COMMANDS[command]
-      return unless position && !Redis.method_defined?(command)
+      [position, before] if position && args[position].to_s =~ /\A\d+\z/ && !Redis.method_defined?(command)
+    end
 
-      args = args.flatten(1)
-      [args, position, before] if args[position].to_s =~ /\A\d+\z/
+    def namespace_counted_keys(args, start, count)
+      (start...args.length).each do |i|
+        break if count <= 0
+        if args[i].is_a?(Array)
+          keys = args[i].first(count)
+          args[i] = add_namespace(keys) + args[i].drop(keys.length)
+          count -= keys.length
+        else
+          args[i] = add_namespace(args[i])
+          count -= 1
+        end
+      end
     end
 
     def namespace_store_destinations(list, start)
