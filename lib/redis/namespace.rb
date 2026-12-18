@@ -638,8 +638,9 @@ class Redis
       args.map! {|arg| clone_args(arg)}
 
       if (raw = raw_numkeys(command, args))
-        position, before = raw
-        args[position + 1, args[position]] = add_namespace(args[position + 1, args[position]])
+        args, position, before = raw
+        count = args[position].to_i
+        args[position + 1, count] = add_namespace(args[position + 1, count])
       end
 
       # Add the namespace to any parameters that are keys.
@@ -783,8 +784,11 @@ class Redis
 
     def raw_numkeys(command, args)
       command = command.to_s.downcase
-      raw = RAW_NUMKEYS_COMMANDS[command]
-      raw if raw && args[raw[0]].is_a?(Integer) && !Redis.method_defined?(command)
+      position, before = RAW_NUMKEYS_COMMANDS[command]
+      return unless position && !Redis.method_defined?(command)
+
+      args = args.flatten
+      [args, position, before] if args[position].to_s =~ /\A\d+\z/
     end
 
     def namespace_store_destinations(list, start)
