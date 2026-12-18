@@ -1166,6 +1166,7 @@ describe "redis" do
       [:fcall, "fn", nil, { :keys => ["a"] }]                    => [["fn", nil], { :keys => ["ns:a"] }],
       [:georadius, "k", 0, 0, 10, "km", { :options => ["STORE", "d"] }] => [["ns:k", 0, 0, 10, "km"], { :options => ["STORE", "ns:d"] }],
       [:georadiusbymember, "k", "store", 10, "km", "STOREDIST", "d"] => [["ns:k", "store", 10, "km", "STOREDIST", "ns:d"], {}],
+      [:georadius, "k", 0, 0, 10, "km", ["STORE", "d"]]         => [["ns:k", 0, 0, 10, "km", "STORE", "ns:d"], {}],
       [:xgroup, :create, "s", "g", "$", { :mkstream => true }]   => [[:create, "ns:s", "g", "$"], { :mkstream => true }],
       [:xinfo, :stream, "s"]                                     => [[:stream, "ns:s"], {}],
       [:xread, ["a", "b"], ["0", "0"]]                           => [[["ns:a", "ns:b"], ["0", "0"]], {}],

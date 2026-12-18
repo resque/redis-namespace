@@ -682,6 +682,7 @@ class Redis
           args.last[:keys] = add_namespace(args.last[:keys])
         end
       when :georadius
+        args = args.flatten
         args[0] = add_namespace(args[0]) if args[0]
         namespace_store_destinations(args, 4)
         if args.last.is_a?(Hash)
