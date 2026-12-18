@@ -1226,6 +1226,7 @@ describe "redis" do
       [:sintercard, 2, "a", "b", "LIMIT", 5]                     => [[2, "ns:a", "ns:b", "LIMIT", 5], {}],
       [:zunion, 2, "a", "b", "WITHSCORES"]                       => [[2, "ns:a", "ns:b", "WITHSCORES"], {}],
       [:zdiffstore, "d", 2, "a", "b"]                            => [["ns:d", 2, "ns:a", "ns:b"], {}],
+      [:zdiffstore, ["d", 1, "a"], "x"]                          => [[["ns:d", 1, "ns:a"], "x"], {}],
       [:blmpop, 1, 2, "a", "b", "LEFT"]                          => [[1, 2, "ns:a", "ns:b", "LEFT"], {}],
       [:fcall, "fn", 1, "k", "x"]                                => [["fn", 1, "ns:k", "x"], {}],
       [:fcall, "fn", 3, ["a", "b"], ["c", "x"], [["y"]]]         => [["fn", 3, ["ns:a", "ns:b"], ["ns:c", "x"], [["y"]]], {}],
