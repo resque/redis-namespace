@@ -1269,6 +1269,11 @@ describe "redis" do
         thread.join
       end
     end
+
+    it "removes the namespace from a Hash numsub reply" do
+      allow(@redis).to receive(:pubsub).and_return({ "ns:a" => 0, "ns:b" => 1 })
+      expect(@namespaced.pubsub(:numsub, "a", "b")).to eq({ "a" => 0, "b" => 1 })
+    end
   end
 
   describe :clear do

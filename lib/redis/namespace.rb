@@ -755,7 +755,11 @@ class Redis
         when "channels", "shardchannels"
           result = rem_namespace(result)
         when "numsub", "shardnumsub"
-          result = result.each_slice(2).flat_map { |channel, count| [rem_namespace(channel), count] }
+          result = if result.is_a?(Hash)
+            rem_namespace(result)
+          else
+            result.each_slice(2).flat_map { |channel, count| [rem_namespace(channel), count] }
+          end
         end
       end
 
