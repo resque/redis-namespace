@@ -633,7 +633,7 @@ class Redis
           key.each { |k| yielder.yield rem_namespace(k) }
         end
       else
-        key.to_s.sub(/\A#{namespace}:/, '')
+        key.to_s.sub(/\A#{Regexp.escape(namespace.to_s)}:/, '')
       end
     end
 

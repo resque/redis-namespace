@@ -417,6 +417,12 @@ describe "redis" do
     expect(@namespaced.keys.sort).to eq(%w( bar baz foo ))
   end
 
+  it "should strip namespaces containing regexp characters from keys" do
+    namespaced = Redis::Namespace.new("ns+1", :redis => @redis)
+    namespaced.set("foo", 1)
+    expect(namespaced.keys).to eq(%w( foo ))
+  end
+
   it "should add namepsace to multi blocks" do
     @namespaced.mapped_hmset "foo", {"key" => "value"}
     @namespaced.multi do |r|
