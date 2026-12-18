@@ -1226,7 +1226,7 @@ describe "redis" do
       [:zdiffstore, "d", 2, "a", "b"]                            => [["ns:d", 2, "ns:a", "ns:b"], {}],
       [:blmpop, 1, 2, "a", "b", "LEFT"]                          => [[1, 2, "ns:a", "ns:b", "LEFT"], {}],
       [:fcall, "fn", 1, "k", "x"]                                => [["fn", 1, "ns:k", "x"], {}],
-      [:fcall, "fn", 2, ["a", "b"], "x"]                         => [["fn", 2, "ns:a", "ns:b", "x"], {}],
+      [:fcall, "fn", 2, ["a", "b"], [["x"]]]                     => [["fn", 2, "ns:a", "ns:b", ["x"]], {}],
       [:lmpop, "1", "a", "LEFT"]                                 => [["1", "ns:a", "LEFT"], {}],
     }.each do |(command, *args), expected|
       it "namespaces only the keys of a raw #{command} call when redis-rb has no method for it" do

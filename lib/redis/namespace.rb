@@ -708,7 +708,7 @@ class Redis
           args.last[:keys] = add_namespace(args.last[:keys])
         end
       when :georadius
-        args = args.flatten
+        args = args.flatten(1)
         args[0] = add_namespace(args[0]) if args[0]
         namespace_store_destinations(args, 4)
         if args.last.is_a?(Hash)
@@ -787,7 +787,7 @@ class Redis
       position, before = RAW_NUMKEYS_COMMANDS[command]
       return unless position && !Redis.method_defined?(command)
 
-      args = args.flatten
+      args = args.flatten(1)
       [args, position, before] if args[position].to_s =~ /\A\d+\z/
     end
 
