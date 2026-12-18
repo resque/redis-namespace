@@ -61,6 +61,9 @@ class Redis
     #     Add namespace to each element in keys argument (via options hash or multi-args)
     #   :scan_style
     #     Add namespace to :match option, or supplies "#{namespace}:*" if not present.
+    #   :pubsub
+    #     Add namespace to the CHANNELS pattern, or supplies "#{namespace}:*" if
+    #     not present, and to each NUMSUB channel. Removes it from the reply.
     #
     # The second element in the value array describes how to modify
     # the return value of the Redis call. It can be one of:
@@ -231,6 +234,7 @@ class Redis
       "psubscribe_with_timeout" => [ :exclude_first ],
       "pttl"             => [ :first ],
       "publish"          => [ :first ],
+      "pubsub"           => [ :pubsub, :pubsub ],
       "punsubscribe"     => [ :all ],
       "rename"           => [ :all ],
       "renamenx"         => [ :all ],
@@ -713,6 +717,14 @@ class Redis
           namespace_store_destinations(args.last[:options], 1) if args.last[:options].is_a?(Array)
           args[-1] = ruby2_keywords_hash(args[-1])
         end
+      when :pubsub
+        subcommand = args[0].to_s.downcase
+        case subcommand
+        when "channels", "shardchannels"
+          args[1] = add_namespace(args[1] || "*")
+        when "numsub", "shardnumsub"
+          args[1..-1] = add_namespace(args[1..-1])
+        end
       when :scan_style
         options = (args.last.kind_of?(Hash) ? args.pop : {})
         options[:match] = add_namespace(options.fetch(:match, '*'))
@@ -738,6 +750,17 @@ class Redis
         result[0] = rem_namespace(result[0]) if result
       when :second
         result[1] = rem_namespace(result[1]) if result
+      when :pubsub
+        case subcommand
+        when "channels", "shardchannels"
+          result = rem_namespace(result)
+        when "numsub", "shardnumsub"
+          result = if result.is_a?(Hash)
+            rem_namespace(result)
+          else
+            result.each_slice(2).flat_map { |channel, count| [rem_namespace(channel), count] }
+          end
+        end
       end
 
       result
