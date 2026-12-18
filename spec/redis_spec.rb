@@ -1247,6 +1247,28 @@ describe "redis" do
       expect(@namespaced.lmpop("a", "b")).to eq(["b", ["1"]])
       expect(@namespaced.blmpop(1, "a", "b", :modifier => "RIGHT")).to eq(["b", ["2"]])
     end
+
+    it "scopes pubsub channels and numsub to the namespace" do
+      subscriber = Redis.new(db: 15)
+      subscribed = Queue.new
+      thread = Thread.new do
+        subscriber.subscribe("ns:a", "a") do |on|
+          on.subscribe { |_, count| subscribed << true if count == 2 }
+          on.message { subscriber.unsubscribe }
+        end
+      end
+      subscribed.pop
+
+      begin
+        expect(@namespaced.pubsub(:channels)).to eq(["a"])
+        expect(@namespaced.pubsub("CHANNELS", "a*")).to eq(["a"])
+        expect(@namespaced.pubsub(:numsub, "a", "b")).to eq(["a", 1, "b", 0])
+        expect(@namespaced.pubsub(:numpat)).to eq(0)
+      ensure
+        @redis.publish("a", "done")
+        thread.join
+      end
+    end
   end
 
   describe :clear do
