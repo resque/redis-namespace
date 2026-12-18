@@ -1170,6 +1170,7 @@ describe "redis" do
       [:georadiusbymember, "k", "store", 10, "km", "STOREDIST", "d"] => [["ns:k", "store", 10, "km", "STOREDIST", "ns:d"], {}],
       [:georadius, "k", 0, 0, 10, "km", ["STORE", "d"]]         => [["ns:k", 0, 0, 10, "km", ["STORE", "ns:d"]], {}],
       [:georadiusbymember, "k", [["m"]], 10, "km"]               => [["ns:k", [["m"]], 10, "km"], {}],
+      [:georadius, "k", 0, 0, 10, "km", ["STORE"], "d"]         => [["ns:k", 0, 0, 10, "km", ["STORE"], "ns:d"], {}],
       [:xgroup, :create, "s", "g", "$", { :mkstream => true }]   => [[:create, "ns:s", "g", "$"], { :mkstream => true }],
       [:xinfo, :stream, "s"]                                     => [[:stream, "ns:s"], {}],
       [:xread, ["a", "b"], ["0", "0"]]                           => [[["ns:a", "ns:b"], ["0", "0"]], {}],
@@ -1229,6 +1230,7 @@ describe "redis" do
       [:fcall, "fn", 1, "k", "x"]                                => [["fn", 1, "ns:k", "x"], {}],
       [:fcall, "fn", 3, ["a", "b"], ["c", "x"], [["y"]]]         => [["fn", 3, ["ns:a", "ns:b"], ["ns:c", "x"], [["y"]]], {}],
       [:lmpop, "1", "a", "LEFT"]                                 => [["1", "ns:a", "LEFT"], {}],
+      [:lmpop, [1, "a"], "LEFT"]                                 => [[[1, "ns:a"], "LEFT"], {}],
     }.each do |(command, *args), expected|
       it "namespaces only the keys of a raw #{command} call when redis-rb has no method for it" do
         allow(Redis).to receive(:method_defined?).and_call_original

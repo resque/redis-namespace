@@ -638,8 +638,8 @@ class Redis
       args.map! {|arg| clone_args(arg)}
 
       if (raw = raw_numkeys(command, args))
-        position, before = raw
-        namespace_counted_keys(args, position + 1, args[position].to_i)
+        keys, before = raw
+        keys.each { |list, i| list[i] = add_namespace(list[i]) }
       end
 
       # Add the namespace to any parameters that are keys.
@@ -709,7 +709,6 @@ class Redis
       when :georadius
         args[0] = add_namespace(args[0]) if args[0]
         namespace_store_destinations(args, 4)
-        args.drop(4).each { |arg| namespace_store_destinations(arg, 1) if arg.is_a?(Array) }
         if args.last.is_a?(Hash)
           namespace_store_destinations(args.last[:options], 1) if args.last[:options].is_a?(Array)
           args[-1] = ruby2_keywords_hash(args[-1])
@@ -784,26 +783,28 @@ class Redis
     def raw_numkeys(command, args)
       command = command.to_s.downcase
       position, before = RAW_NUMKEYS_COMMANDS[command]
-      [position, before] if position && args[position].to_s =~ /\A\d+\z/ && !Redis.method_defined?(command)
-    end
+      return unless position && !Redis.method_defined?(command)
 
-    def namespace_counted_keys(args, start, count)
-      (start...args.length).each do |i|
-        break if count <= 0
-        if args[i].is_a?(Array)
-          keys = args[i].first(count)
-          args[i] = add_namespace(keys) + args[i].drop(keys.length)
-          count -= keys.length
-        else
-          args[i] = add_namespace(args[i])
-          count -= 1
-        end
-      end
+      operands = operands(args)
+      list, i = operands[position]
+      return unless list && list[i].to_s =~ /\A\d+\z/
+
+      [operands.drop(position + 1).first(list[i].to_i), before]
     end
 
     def namespace_store_destinations(list, start)
-      (start...list.length).each do |i|
-        list[i] = add_namespace(list[i]) if %w[STORE STOREDIST].include?(list[i - 1].to_s.upcase)
+      operands = operands(list)
+      (start...operands.length).each do |n|
+        (marker_list, marker), (key_list, key) = operands[n - 1], operands[n]
+        key_list[key] = add_namespace(key_list[key]) if %w[STORE STOREDIST].include?(marker_list[marker].to_s.upcase)
+      end
+    end
+
+    # [list, index] for each argument as redis-rb serializes it, expanding
+    # top-level Arrays one level, so keys can be rewritten in place.
+    def operands(list)
+      list.each_with_index.flat_map do |arg, i|
+        arg.is_a?(Array) ? arg.each_index.map { |j| [arg, j] } : [[list, i]]
       end
     end
 
