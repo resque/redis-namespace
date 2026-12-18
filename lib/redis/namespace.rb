@@ -108,7 +108,7 @@ class Redis
       "bzmpop"           => [ :exclude_first, :first ],
       "bzpopmin"         => [ :first ],
       "bzpopmax"         => [ :first ],
-      "copy"             => [ :exclude_options ],
+      "copy"             => [ :first_two ],
       "debug"            => [ :exclude_first ],
       "decr"             => [ :first ],
       "decrby"           => [ :first ],
@@ -396,19 +396,24 @@ class Redis
       "slaveof"          => [],
     }
 
-    # Where NUMKEYS sits in commands that older redis-rb versions have no
-    # method for, so callers pass the raw Redis arguments through.
-    RAW_NUMKEYS_POSITIONS = {
-      "blmpop"           => 1,
-      "bzmpop"           => 1,
-      "fcall"            => 1,
-      "fcall_ro"         => 1,
-      "lmpop"            => 0,
-      "sdiffcard"        => 0,
-      "sintercard"       => 0,
-      "sunioncard"       => 0,
-      "zintercard"       => 0,
-      "zmpop"            => 0,
+    # Where NUMKEYS sits, and how to handle the arguments before it, in
+    # commands that older redis-rb versions have no method for, so callers
+    # pass the raw Redis arguments through.
+    RAW_NUMKEYS_COMMANDS = {
+      "blmpop"           => [ 1 ],
+      "bzmpop"           => [ 1 ],
+      "fcall"            => [ 1 ],
+      "fcall_ro"         => [ 1 ],
+      "lmpop"            => [ 0 ],
+      "sdiffcard"        => [ 0 ],
+      "sintercard"       => [ 0 ],
+      "sunioncard"       => [ 0 ],
+      "zdiff"            => [ 0 ],
+      "zdiffstore"       => [ 1, :first ],
+      "zinter"           => [ 0 ],
+      "zintercard"       => [ 0 ],
+      "zmpop"            => [ 0 ],
+      "zunion"           => [ 0 ],
     }
 
     DEPRECATED_COMMANDS = [
@@ -632,9 +637,9 @@ class Redis
       # Modify the local *args array in-place, no need to copy it.
       args.map! {|arg| clone_args(arg)}
 
-      if (position = raw_numkeys_position(command, args))
+      if (raw = raw_numkeys(command, args))
+        position, before = raw
         args[position + 1, args[position]] = add_namespace(args[position + 1, args[position]])
-        before = nil
       end
 
       # Add the namespace to any parameters that are keys.
@@ -776,10 +781,10 @@ class Redis
       end
     end
 
-    def raw_numkeys_position(command, args)
+    def raw_numkeys(command, args)
       command = command.to_s.downcase
-      position = RAW_NUMKEYS_POSITIONS[command]
-      position if position && args[position].is_a?(Integer) && !Redis.method_defined?(command)
+      raw = RAW_NUMKEYS_COMMANDS[command]
+      raw if raw && args[raw[0]].is_a?(Integer) && !Redis.method_defined?(command)
     end
 
     def namespace_store_destinations(list, start)

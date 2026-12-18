@@ -1132,6 +1132,7 @@ describe "redis" do
       [:copy, "a", "b", { :replace => true }]                    => [["ns:a", "ns:b"], { :replace => true }],
       [:lcs, "a", "b", { :len => true }]                         => [["ns:a", "ns:b"], { :len => true }],
       [:lcs, "a", "b", "LEN"]                                    => [["ns:a", "ns:b", "LEN"], {}],
+      [:copy, "a", "b", "REPLACE"]                               => [["ns:a", "ns:b", "REPLACE"], {}],
       [:geosearchstore, "dst", "src", { :frommember => "m" }]    => [["ns:dst", "ns:src"], { :frommember => "m" }],
       [:sintercard, "a", "b", { :limit => 1 }]                   => [["ns:a", "ns:b"], { :limit => 1 }],
       [:sdiffcard, "a", "b"]                                     => [["ns:a", "ns:b"], {}],
@@ -1219,22 +1220,17 @@ describe "redis" do
       expect(@redis.json_get("ns:j")).to eq([{ "b" => 2 }, { "a" => 1 }, {}, { "raw" => true }, "x"])
     end
 
-    it "namespaces only the keys of raw NUMKEYS calls on redis-rb versions without the method" do
-      skip "redis-rb #{Redis::VERSION} has sintercard" if Redis.method_defined?(:sintercard)
-
-      @namespaced.sadd("a", "x")
-      @namespaced.sadd("b", "x")
-      expect(@namespaced.sintercard(2, "a", "b", "LIMIT", 5)).to eq(1)
-
-      @redis.call("FUNCTION", "LOAD", "REPLACE", "#!lua name=nslib\nredis.register_function('nsget', function(keys) return redis.call('GET', keys[1]) end)")
-      @namespaced.set("k", "v")
-      expect(@namespaced.fcall("nsget", 1, "k")).to eq("v")
-
-      unless Redis.method_defined?(:lmpop)
-        @namespaced.rpush("l", "1")
-        @namespaced.rpush("l", "2")
-        expect(@namespaced.lmpop(1, "l", "LEFT")).to eq(["l", ["1"]])
-        expect(@namespaced.blmpop(1, 1, "l", "LEFT")).to eq(["l", ["2"]])
+    {
+      [:sintercard, 2, "a", "b", "LIMIT", 5]                     => [[2, "ns:a", "ns:b", "LIMIT", 5], {}],
+      [:zunion, 2, "a", "b", "WITHSCORES"]                       => [[2, "ns:a", "ns:b", "WITHSCORES"], {}],
+      [:zdiffstore, "d", 2, "a", "b"]                            => [["ns:d", 2, "ns:a", "ns:b"], {}],
+      [:blmpop, 1, 2, "a", "b", "LEFT"]                          => [[1, 2, "ns:a", "ns:b", "LEFT"], {}],
+      [:fcall, "fn", 1, "k", "x"]                                => [["fn", 1, "ns:k", "x"], {}],
+    }.each do |(command, *args), expected|
+      it "namespaces only the keys of a raw #{command} call when redis-rb has no method for it" do
+        allow(Redis).to receive(:method_defined?).and_call_original
+        allow(Redis).to receive(:method_defined?).with(command.to_s).and_return(false)
+        expect(sent_to_redis(command, *args)).to eq(expected)
       end
     end
 
