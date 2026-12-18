@@ -104,7 +104,7 @@ class Redis
       "blpop"            => [ :exclude_last, :first ],
       "brpop"            => [ :exclude_last, :first ],
       "brpoplpush"       => [ :first_two ],
-      "bzmove"           => [ :exclude_options ],
+      "bzmove"           => [ :first_two ],
       "bzmpop"           => [ :exclude_first, :first ],
       "bzpopmin"         => [ :first ],
       "bzpopmax"         => [ :first ],
@@ -132,7 +132,7 @@ class Redis
       "georadius"        => [ :georadius ],
       "georadiusbymember" => [ :georadius ],
       "geosearch"        => [ :first ],
-      "geosearchstore"   => [ :exclude_options ],
+      "geosearchstore"   => [ :first_two ],
       "get"              => [ :first ],
       "getdel"           => [ :first ],
       "getex"            => [ :first ],
@@ -192,7 +192,7 @@ class Redis
       "json_toggle"      => [ :first ],
       "json_type"        => [ :first ],
       "keys"             => [ :first, :all ],
-      "lcs"              => [ :exclude_options ],
+      "lcs"              => [ :first_two ],
       "lindex"           => [ :first ],
       "linsert"          => [ :first ],
       "llen"             => [ :first ],
@@ -333,7 +333,7 @@ class Redis
       "zintercard"       => [ :exclude_options ],
       "zinterstore"      => [ :exclude_options ],
       "zlexcount"        => [ :first ],
-      "zmove"            => [ :exclude_options ],
+      "zmove"            => [ :first_two ],
       "zmovemember"      => [ :first_two ],
       "zmpop"            => [ :exclude_options, :first ],
       "zmscore"          => [ :first ],
@@ -394,6 +394,21 @@ class Redis
       "select"           => [],
       "shutdown"         => [],
       "slaveof"          => [],
+    }
+
+    # Where NUMKEYS sits in commands that older redis-rb versions have no
+    # method for, so callers pass the raw Redis arguments through.
+    RAW_NUMKEYS_POSITIONS = {
+      "blmpop"           => 1,
+      "bzmpop"           => 1,
+      "fcall"            => 1,
+      "fcall_ro"         => 1,
+      "lmpop"            => 0,
+      "sdiffcard"        => 0,
+      "sintercard"       => 0,
+      "sunioncard"       => 0,
+      "zintercard"       => 0,
+      "zmpop"            => 0,
     }
 
     DEPRECATED_COMMANDS = [
@@ -617,6 +632,11 @@ class Redis
       # Modify the local *args array in-place, no need to copy it.
       args.map! {|arg| clone_args(arg)}
 
+      if (position = raw_numkeys_position(command, args))
+        args[position + 1, args[position]] = add_namespace(args[position + 1, args[position]])
+        before = nil
+      end
+
       # Add the namespace to any parameters that are keys.
       case before
       when :first
@@ -754,6 +774,12 @@ class Redis
       else
         redis_client.send(command, *args, &block)
       end
+    end
+
+    def raw_numkeys_position(command, args)
+      command = command.to_s.downcase
+      position = RAW_NUMKEYS_POSITIONS[command]
+      position if position && args[position].is_a?(Integer) && !Redis.method_defined?(command)
     end
 
     def namespace_store_destinations(list, start)
