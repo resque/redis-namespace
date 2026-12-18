@@ -637,9 +637,9 @@ class Redis
       # Modify the local *args array in-place, no need to copy it.
       args.map! {|arg| clone_args(arg)}
 
-      if (raw = raw_numkeys(command, args))
-        keys, before = raw
+      if (keys = raw_numkeys(command, args))
         keys.each { |list, i| list[i] = add_namespace(list[i]) }
+        before = nil
       end
 
       # Add the namespace to any parameters that are keys.
@@ -782,14 +782,15 @@ class Redis
 
     def raw_numkeys(command, args)
       command = command.to_s.downcase
-      position, before = RAW_NUMKEYS_COMMANDS[command]
+      position, leading = RAW_NUMKEYS_COMMANDS[command]
       return unless position && !Redis.method_defined?(command)
 
       operands = operands(args)
       list, i = operands[position]
       return unless list && list[i].to_s =~ /\A\d+\z/
 
-      [operands.drop(position + 1).first(list[i].to_i), before]
+      keys = operands.drop(position + 1).first(list[i].to_i)
+      leading == :first ? [operands[0]] + keys : keys
     end
 
     def namespace_store_destinations(list, start)
