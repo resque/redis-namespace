@@ -1131,6 +1131,7 @@ describe "redis" do
       [:hgetex, "h", "f", { :ex => 10 }]                          => [["ns:h", "f"], { :ex => 10 }],
       [:copy, "a", "b", { :replace => true }]                    => [["ns:a", "ns:b"], { :replace => true }],
       [:lcs, "a", "b", { :len => true }]                         => [["ns:a", "ns:b"], { :len => true }],
+      [:lcs, "a", "b", "LEN"]                                    => [["ns:a", "ns:b", "LEN"], {}],
       [:geosearchstore, "dst", "src", { :frommember => "m" }]    => [["ns:dst", "ns:src"], { :frommember => "m" }],
       [:sintercard, "a", "b", { :limit => 1 }]                   => [["ns:a", "ns:b"], { :limit => 1 }],
       [:sdiffcard, "a", "b"]                                     => [["ns:a", "ns:b"], {}],
@@ -1216,6 +1217,25 @@ describe "redis" do
       @namespaced.json_arrinsert("j", "$", 0, { "b" => 2 })
       @namespaced.json_arrappend("j", "$", '"x"', raw: true)
       expect(@redis.json_get("ns:j")).to eq([{ "b" => 2 }, { "a" => 1 }, {}, { "raw" => true }, "x"])
+    end
+
+    it "namespaces only the keys of raw NUMKEYS calls on redis-rb versions without the method" do
+      skip "redis-rb #{Redis::VERSION} has sintercard" if Redis.method_defined?(:sintercard)
+
+      @namespaced.sadd("a", "x")
+      @namespaced.sadd("b", "x")
+      expect(@namespaced.sintercard(2, "a", "b", "LIMIT", 5)).to eq(1)
+
+      @redis.call("FUNCTION", "LOAD", "REPLACE", "#!lua name=nslib\nredis.register_function('nsget', function(keys) return redis.call('GET', keys[1]) end)")
+      @namespaced.set("k", "v")
+      expect(@namespaced.fcall("nsget", 1, "k")).to eq("v")
+
+      unless Redis.method_defined?(:lmpop)
+        @namespaced.rpush("l", "1")
+        @namespaced.rpush("l", "2")
+        expect(@namespaced.lmpop(1, "l", "LEFT")).to eq(["l", ["1"]])
+        expect(@namespaced.blmpop(1, 1, "l", "LEFT")).to eq(["l", ["2"]])
+      end
     end
 
     it "removes the namespace from the popped key in lmpop and blmpop replies" do
