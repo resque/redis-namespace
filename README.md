@@ -71,7 +71,7 @@ Administrative Commands
 The effects of some redis commands cannot be limited to a particular namespace (e.g., `FLUSHALL`, which truncates all databases in your redis server, regardless of keyspace), so `Redis::Namespace` doesn't respond to them. Send them on the Redis connection instead:
 
 ```ruby
-redis.flushall()
+redis_connection.flushall()
 # => "OK"
 ```
 
