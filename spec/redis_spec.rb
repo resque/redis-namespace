@@ -434,6 +434,12 @@ describe "redis" do
     expect(namespaced.keys).to eq(%w( foo ))
   end
 
+  it "should yield the namespace to watch blocks" do
+    @namespaced.set "foo", "inside"
+    @redis.set "foo", "outside"
+    expect(@namespaced.watch("foo") { |r| r.get("foo") }).to eq("inside")
+  end
+
   it "should add namepsace to multi blocks" do
     @namespaced.mapped_hmset "foo", {"key" => "value"}
     @namespaced.multi do |r|
