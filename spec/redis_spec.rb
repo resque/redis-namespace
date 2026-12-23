@@ -21,10 +21,6 @@ describe "redis" do
     expect(@namespaced.connection).to eq(info)
   end
 
-  it "proxies `client` to the _client and deprecated" do
-    expect(@namespaced.client).to eq(redis_client)
-  end
-
   it "proxies `_client` to the _client" do
     expect(@namespaced._client).to eq(redis_client)
   end
