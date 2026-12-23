@@ -1,5 +1,40 @@
 ## master
 
+## 2.0.0
+
+### Breaking changes
+
+- Requires Ruby 3.2+ (#245)
+- Unknown commands raise `NoMethodError` instead of passing through un-namespaced (#246)
+- Administrative commands (`flushall`, `flushdb`, `info`, `config`, `script`, `select`, …) raise; send them on the Redis connection (#246)
+- `client` is removed (use `_client`), along with the `deprecations:` option and `REDIS_NAMESPACE_DEPRECATIONS` (#246)
+- Commands 1.11.0 passed through un-namespaced are now namespaced: `bitfield` (#220), `lpos` (#232), `lmove` (#233), `getdel` (#237), the commands added in #240 (geo, streams, `copy`, the Redis 6.2/7 zset and list commands, hash field expiry, JSON, and others) and `pubsub` (#243). Data they already wrote lives under the bare key, and keys or channels prefixed by hand, including for `subscribe_with_timeout` and friends, get prefixed twice
+- A braced trailing Hash stays positional, as in redis-rb: `ns.set(k, v, {ex: 10})` raises on Ruby 3; pass `ex: 10` (#240)
+- `blpop`/`brpop` with no timeout namespace the last key, which used to go out un-namespaced (#248)
+- `watch` blocks yield the namespace instead of the raw client, so commands inside them are namespaced (#249)
+- On redis-rb 5+, a trailing number in `blpop`/`brpop` is a key and gets namespaced; only redis-rb 4 treats it as the timeout (#251)
+
+### Changes
+
+- Support for `bitfield` command (#220)
+- Add 3.2 to the list of Ruby CI versions (#230)
+- Bump actions/checkout from 3 to 4 (#231)
+- Add LPOS command (#232)
+- Add LMOVE command (#233)
+- Exclude spec files from gem package (#235)
+- Add GETDEL command (#237)
+- Use ubuntu-22.04 in CI (#238)
+- Namespace commands missing as of redis-rb 6.1 (#240)
+- Test against redis-rb 4, 5 and 6 (#242)
+- Namespace pubsub channels and numsub (#243)
+- Escape the namespace when stripping it from returned keys (#244)
+- Require Ruby 3.2 (#245)
+- Remove deprecated passthrough; `clear` always uses SCAN (#246)
+- Namespace the last key of `blpop` and `brpop` when no timeout is given (#248)
+- Yield the namespace, not the raw client, to a `watch` block (#249)
+- Keep `scan`/`scan_each` with `match: nil` inside the namespace (#250)
+- Namespace a trailing number in `blpop`/`brpop` on redis-rb 5+, where it's a key (#251)
+
 ## 1.11.0
 
 - CI: Name the test job for clearer output (#219)
