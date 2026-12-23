@@ -1125,6 +1125,11 @@ describe "redis" do
       sent
     end
 
+    it "namespaces a trailing number passed to blpop unless redis-rb takes it as the timeout" do
+      timeout = Gem::Version.new(Redis::VERSION) < Gem::Version.new("5")
+      expect(sent_to_redis(:blpop, "a", 5)).to eq([["ns:a", timeout ? 5 : "ns:5"], {}])
+    end
+
     it "namespaces the key of single-key commands" do
       %i[
         arcount ardel ardelrange arget argetrange argrep arinfo arinsert arlastitems arlen armget armset arnext
