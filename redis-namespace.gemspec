@@ -22,7 +22,7 @@ Gem::Specification.new do |s|
   s.files             = %w( README.md Rakefile LICENSE )
   s.files            += Dir.glob("lib/**/*")
 
-  s.required_ruby_version = '>= 2.4'
+  s.required_ruby_version = '>= 3.2'
 
   s.add_dependency    "redis", ">= 4"
 

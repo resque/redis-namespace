@@ -431,9 +431,6 @@ class Redis
       ADMINISTRATIVE_COMMANDS,
     ].compact.reduce(:merge)
 
-    # Support 1.8.7 by providing a namespaced reference to Enumerable::Enumerator
-    Enumerator = Enumerable::Enumerator unless defined?(::Enumerator)
-
     # This is used by the Redis gem to determine whether or not to display that deprecation message.
     @sadd_returns_boolean = true
 
@@ -533,7 +530,7 @@ class Redis
     def eval(*args)
       call_with_namespace(:eval, *args)
     end
-    ruby2_keywords(:eval) if respond_to?(:ruby2_keywords, true)
+    ruby2_keywords(:eval)
 
     # This operation can run for a very long time if the namespace contains lots of keys!
     # It should be used in tests, or when the namespace is small enough
@@ -575,7 +572,7 @@ class Redis
         end
         call_with_namespace(command, *args, &block)
       end
-      ruby2_keywords(command) if respond_to?(:ruby2_keywords, true)
+      ruby2_keywords(command)
     end
 
     COMMANDS.keys.each do |command|
@@ -585,7 +582,7 @@ class Redis
       define_method(command) do |*args, &block|
         call_with_namespace(command, *args, &block)
       end
-      ruby2_keywords(command) if respond_to?(:ruby2_keywords, true)
+      ruby2_keywords(command)
     end
 
     def method_missing(command, *args, &block)
@@ -609,7 +606,7 @@ class Redis
         super
       end
     end
-    ruby2_keywords(:method_missing) if respond_to?(:ruby2_keywords, true)
+    ruby2_keywords(:method_missing)
 
     def inspect
       "<#{self.class.name} v#{VERSION} with client v#{Redis::VERSION} "\
@@ -765,7 +762,7 @@ class Redis
 
       result
     end
-    ruby2_keywords(:call_with_namespace) if respond_to?(:ruby2_keywords, true)
+    ruby2_keywords(:call_with_namespace)
 
   protected
 
@@ -775,22 +772,12 @@ class Redis
 
   private
 
-    if Hash.respond_to?(:ruby2_keywords_hash)
-      def ruby2_keywords_hash(kwargs)
-        Hash.ruby2_keywords_hash(kwargs)
-      end
+    def ruby2_keywords_hash(kwargs)
+      Hash.ruby2_keywords_hash(kwargs)
+    end
 
-      def keywords_hash?(hash)
-        Hash.ruby2_keywords_hash?(hash)
-      end
-    else
-      def ruby2_keywords_hash(kwargs)
-        kwargs
-      end
-
-      def keywords_hash?(hash)
-        false
-      end
+    def keywords_hash?(hash)
+      Hash.ruby2_keywords_hash?(hash)
     end
 
     def wrapped_send(redis_client, command, args = [], &block)
@@ -880,23 +867,11 @@ class Redis
       when Hash
         Hash[key.map {|k, v| [ rem_namespace(k), v ]}]
       when Enumerator
-        create_enumerator do |yielder|
+        Enumerator.new do |yielder|
           key.each { |k| yielder.yield rem_namespace(k) }
         end
       else
         key.to_s.sub(/\A#{Regexp.escape(namespace.to_s)}:/, '')
-      end
-    end
-
-    def create_enumerator(&block)
-      # Enumerator in 1.8.7 *requires* a single argument, so we need to use
-      # its Generator class, which matches the block syntax of 1.9.x's
-      # Enumerator class.
-      if RUBY_VERSION.start_with?('1.8')
-        require 'generator' unless defined?(Generator)
-        Generator.new(&block).to_enum
-      else
-        Enumerator.new(&block)
       end
     end
 

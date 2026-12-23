@@ -889,8 +889,7 @@ describe "redis" do
           {'zeta:one' => 'OK', 'zeta:two' => 'OK', 'three' => 'OKAY'}
         end
         let(:hash_matching_subset) do
-          # select is not consistent from 1.8.7 -> 1.9.2 :(
-          hash.reject {|k,v| !k[/\Azeta:/] }
+          hash.select { |k, _| k.start_with?("zeta:") }
         end
         context '#hscan' do
           context 'when supplied :match' do
@@ -1011,8 +1010,7 @@ describe "redis" do
           {'zeta:one' => 1, 'zeta:two' => 2, 'three' => 3}
         end
         let(:hash_matching_subset) do
-          # select is not consistent from 1.8.7 -> 1.9.2 :(
-          hash.reject {|k,v| !k[/\Azeta:/] }
+          hash.select { |k, _| k.start_with?("zeta:") }
         end
         context '#zscan' do
           context 'when supplied :match' do
