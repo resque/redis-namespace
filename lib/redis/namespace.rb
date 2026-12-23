@@ -35,7 +35,7 @@ class Redis
     #     hash of options, e.g.
     #       BLMPOP timeout key1 key2 => BLMPOP timeout namespace:key1 namespace:key2
     #   :exclude_last
-    #     Add the namespace to all arguments but the last, e.g.
+    #     Add the namespace to all arguments but a trailing timeout, e.g.
     #       BLPOP key1 key2 timeout =>
     #       BLPOP namespace:key1 namespace:key2 timeout
     #   :exclude_options
@@ -575,7 +575,7 @@ class Redis
         args.unshift(first) if first
         args.push(options) if options
       when :exclude_last
-        last = args.pop if args.length > 1 && (args.last.is_a?(Hash) || args.last.respond_to?(:to_int))
+        last = args.pop if args.length > 1 && trailing_timeout?(args.last)
         args = add_namespace(args)
         args.push(last) if last
       when :exclude_options
@@ -700,6 +700,10 @@ class Redis
       else
         redis_client.send(command, *args, &block)
       end
+    end
+
+    def trailing_timeout?(arg)
+      arg.is_a?(Hash) || (arg.respond_to?(:to_int) && Gem::Version.new(Redis::VERSION) < Gem::Version.new("5"))
     end
 
     def raw_numkeys(command, args)
