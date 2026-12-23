@@ -569,7 +569,7 @@ class Redis
         args.unshift(first) if first
         args.push(options) if options
       when :exclude_last
-        last = args.pop if args.last.is_a?(Hash) || args.last.respond_to?(:to_int)
+        last = args.pop if args.length > 1 && (args.last.is_a?(Hash) || args.last.respond_to?(:to_int))
         args = add_namespace(args)
         args.push(last) if last
       when :exclude_options

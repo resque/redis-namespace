@@ -74,6 +74,14 @@ describe "redis" do
     expect(@namespaced.brpop("foo", "bar")).to eq(["bar", "inside"])
   end
 
+  it "should namespace a single numeric key passed to bpop" do
+    @redis.rpush "1", "outside"
+    @namespaced.rpush "1", ["inside", "inside2"]
+    expect(@namespaced.blpop(1)).to eq(["1", "inside"])
+    expect(@namespaced.brpop(1)).to eq(["1", "inside2"])
+    expect(@redis.llen("1")).to eq(1)
+  end
+
   it "should be able to use a namespace with del" do
     @namespaced.set('foo', 1000)
     @namespaced.set('bar', 2000)
