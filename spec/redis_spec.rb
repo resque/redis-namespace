@@ -67,6 +67,13 @@ describe "redis" do
     expect(@namespaced.blpop("foo", timeout: 1)).to eq(nil)
   end
 
+  it "should namespace every key passed to bpop without a timeout" do
+    @redis.rpush "bar", ["outside", "outside"]
+    @namespaced.rpush "bar", ["inside", "inside"]
+    expect(@namespaced.blpop("foo", "bar")).to eq(["bar", "inside"])
+    expect(@namespaced.brpop("foo", "bar")).to eq(["bar", "inside"])
+  end
+
   it "should be able to use a namespace with del" do
     @namespaced.set('foo', 1000)
     @namespaced.set('bar', 2000)
