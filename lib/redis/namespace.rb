@@ -477,6 +477,12 @@ class Redis
       @redis.connection.tap { |info| info[:namespace] = namespace }
     end
 
+    def watch(*keys)
+      return call_with_namespace(:watch, *keys) unless block_given?
+
+      call_with_namespace(:watch, *keys) { yield self }
+    end
+
     def exec
       call_with_namespace(:exec)
     end
