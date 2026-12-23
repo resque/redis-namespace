@@ -31,15 +31,6 @@ module Helper
     end
   end
 
-  def with_env(env = {})
-    backup_env = ENV.to_hash.dup
-    ENV.update(env)
-
-    yield
-  ensure
-    ENV.replace(backup_env)
-  end
-
   def silent
     verbose, $VERBOSE = $VERBOSE, false
 
