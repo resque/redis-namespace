@@ -840,6 +840,12 @@ describe "redis" do
               expect(result).to match_array(namespaced_keys)
             end
           end
+          context 'when :match is nil' do
+            it 'should retrieve the proper keys' do
+              _, result = @namespaced.scan(0, :match => nil, :count => 1000)
+              expect(result).to match_array(namespaced_keys)
+            end
+          end
         end if Redis.new.respond_to?(:scan)
 
         context '#scan_each' do

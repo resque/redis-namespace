@@ -630,7 +630,7 @@ class Redis
         end
       when :scan_style
         options = (args.last.kind_of?(Hash) ? args.pop : {})
-        options[:match] = add_namespace(options.fetch(:match, '*'))
+        options[:match] = add_namespace(options[:match] || '*')
         args << ruby2_keywords_hash(options)
 
         if block
