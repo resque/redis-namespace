@@ -496,20 +496,11 @@ class Redis
              "and you are sure you know what you are doing.")
       end
 
-      batch_size = 1000
-
-      if supports_scan?
-        cursor = "0"
-        begin
-          cursor, keys = scan(cursor, count: batch_size)
-          del(*keys) unless keys.empty?
-        end until cursor == "0"
-      else
-        all_keys = keys("*")
-        all_keys.each_slice(batch_size) do |keys|
-          del(*keys)
-        end
-      end
+      cursor = "0"
+      begin
+        cursor, keys = scan(cursor, count: 1000)
+        del(*keys) unless keys.empty?
+      end until cursor == "0"
     end
 
     COMMANDS.keys.each do |command|
@@ -784,11 +775,6 @@ class Redis
       else
         key.to_s.sub(/\A#{Regexp.escape(namespace.to_s)}:/, '')
       end
-    end
-
-    def supports_scan?
-      redis_version = @redis.info["redis_version"]
-      Gem::Version.new(redis_version) >= Gem::Version.new("2.8.0")
     end
   end
 end

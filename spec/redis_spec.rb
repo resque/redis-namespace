@@ -1290,15 +1290,14 @@ describe "redis" do
       expect(@namespaced.keys).to be_empty
     end
 
-    it "should delete all the keys in older redis" do
-      allow(@redis).to receive(:info).and_return({ "redis_version" => "2.7.0" })
+    it "deletes only its own keys through a nested namespace" do
+      nested = Redis::Namespace.new(:nest, redis: @namespaced)
+      @namespaced.set("foo", "bar")
+      nested.mset("foo1", "bar", "foo2", "bar")
+      capture_stderr { nested.clear }
 
-      @redis.set("foo", "bar")
-      @namespaced.mset("foo1", "bar", "foo2", "bar")
-      capture_stderr { @namespaced.clear }
-
-      expect(@redis.keys).to eq ["foo"]
-      expect(@namespaced.keys).to be_empty
+      expect(@namespaced.keys).to eq ["foo"]
+      expect(nested.keys).to be_empty
     end
   end
 end
