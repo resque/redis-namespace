@@ -82,6 +82,15 @@ describe "redis" do
     expect(@redis.llen("1")).to eq(1)
   end
 
+  it "should namespace every key passed to bzpopmin and bzpopmax" do
+    @redis.zadd "bar", 1, "outside"
+    @namespaced.zadd "bar", [[1, "low"], [2, "high"]]
+    expect(@namespaced.bzpopmin("foo", "bar", timeout: 1)).to eq(["bar", "low", 1.0])
+    expect(@namespaced.bzpopmax("foo", "bar", timeout: 1)).to eq(["bar", "high", 2.0])
+    expect(@namespaced.bzpopmin("foo", "bar", timeout: 0.1)).to eq(nil)
+    expect(@redis.zcard("bar")).to eq(1)
+  end
+
   it "should be able to use a namespace with del" do
     @namespaced.set('foo', 1000)
     @namespaced.set('bar', 2000)
