@@ -1,5 +1,9 @@
 ## master
 
+## 2.0.1
+
+- Namespace every key passed to `bzpopmin` and `bzpopmax`, not just the first, and strip the namespace from the returned key (#253)
+
 ## 2.0.0
 
 ### Breaking changes
